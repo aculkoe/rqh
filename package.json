@@ -1,0 +1,15 @@
+{
+  "name": "rqh-rumah-quran-hidayatullah",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "RQH: aplikasi latihan mengaji dengan umpan balik kata, huruf dan tajwid. Mengaji on the way.",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "test": "node tests/uji_halaman.js && node tests/uji_tajwid.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3",
+    "onnxruntime-web": "1.22.0"
+  }
+}

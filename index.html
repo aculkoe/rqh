@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQH: Rumah Quran Hidayatullah</title>
+<meta name="claude:search" content="Purwarupa aplikasi latihan membaca Al-Qur'an dengan umpan balik mesin, bertajuk mengaji on the way. Pengguna memilih surah, membaca dengan suara, lalu kata dan huruf yang keliru ditandai, ada uji coba penilaian tajwid dari rekaman, dengan sesi terpadu per ayat, latihan huruf, mode hafalan dan laporan untuk ustadz. Tampilan biru tua dengan mushaf putih dan huruf Arab besar.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c2b4f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0c1322);--ink:light-dark(#141b2d,#e8ecf5);--mut:light-dark(#566079,#a3adc4);
+--band:light-dark(#1c2b4f,#13203c);--card:light-dark(#fff,#16213a);--line:light-dark(#dde2ee,#2a3756);
+--gold:#e8a91e;--ok:light-dark(#0b7a5c,#3fd1a2);--okbg:light-dark(#e3f5ee,#123a31);
+--bad:light-dark(#c62f2f,#ff7b7b);--badbg:light-dark(#fde8e8,#45191e);
+--near:light-dark(#9a5b00,#f4bd5a);--nearbg:light-dark(#fff2d6,#3d2e10);--miss:light-dark(#7a4fc4,#c3a3ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:var(--band);color:#fff;padding:22px 16px 24px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.logo{width:48px;height:48px;flex:none;border-radius:12px;background:var(--gold);color:#1a1200;display:grid;place-items:center;font-weight:700;font-size:16px}
+h1{font-size:clamp(26px,5.6vw,40px);line-height:1.05;margin:0;font-weight:700}
+.jargon{color:var(--gold);font-weight:600;font-size:15px}
+header p{margin:6px 0 14px;color:#c9d3ea;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-size:13px;display:grid;gap:4px;color:#c9d3ea}
+select,input,textarea,button{font:inherit;font-size:16px}
+header select,header input{height:44px;border-radius:10px;border:1px solid #3b4d78;background:#0f1a33;color:#fff;padding:0 10px}
+#surah{min-width:200px}
+input[type=number]{width:84px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{height:44px;padding:0 14px;border-radius:999px;border:1px solid #3b4d78;background:transparent;color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--gold);color:#1a1200;border-color:var(--gold);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{padding:18px 0 140px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+#sess{display:none;margin-bottom:12px;border-left:5px solid var(--gold)}
+.stepper{display:flex;gap:4px;margin:8px 0}
+.stepper i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.stepper i.done{background:var(--ok)}.stepper i.now{background:var(--gold)}.stepper i.flag{background:var(--bad)}
+.stageh{font-weight:700;font-size:18px}
+.mushaf{direction:rtl;text-align:justify;text-align-last:right;font-family:"Scheherazade New",serif;font-size:clamp(26px,6.4vw,36px);line-height:2.1;word-spacing:.08em}
+.mushaf.drill{text-align:center;text-align-last:center;word-spacing:.5em}
+.w{border-radius:8px;padding:0 3px;transition:background .2s,color .2s}
+.w.cur{box-shadow:0 0 0 2px var(--gold)}
+.w.ok{background:var(--okbg);color:var(--ok)}
+.w.near{background:var(--nearbg);color:var(--near)}
+.w.bad{background:var(--badbg);color:var(--bad);text-decoration:underline wavy}
+.w.miss{color:var(--miss);text-decoration:line-through}
+.hide .w:not(.ok):not(.near):not(.bad):not(.miss){color:transparent;background:light-dark(#e6e9f2,#22304f)}
+.basm{text-align:center;text-align-last:center;color:var(--mut);margin-bottom:4px}
+.num{font-size:.7em;color:var(--mut);padding:0 4px}
+.ref{font-family:"Plus Jakarta Sans",sans-serif;font-size:12px;color:var(--mut);direction:ltr;unicode-bidi:isolate}
+.heard{margin-top:12px;font-size:14px;color:var(--mut);min-height:22px}
+.heard b{font-family:"Scheherazade New",serif;font-size:22px;font-weight:400;color:var(--ink);direction:rtl;unicode-bidi:isolate}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--mut);margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.dock .wrap{display:flex;gap:10px;align-items:center;padding:0}
+#mic{flex:1;height:56px;border:0;border-radius:14px;background:var(--band);color:#fff;font-weight:700;font-size:17px;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:center}
+#mic.on{background:var(--bad)}
+#mic svg{width:22px;height:22px}
+#timer{font-variant-numeric:tabular-nums;color:var(--mut);width:56px;text-align:right}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--band);color:#fff;border-color:var(--band)}
+.card select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+h2{font-size:24px;line-height:1.15;margin:30px 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+.note{font-size:14px;color:var(--mut)}
+#fallback textarea{width:100%;min-height:110px;direction:rtl;font-family:"Scheherazade New",serif;font-size:24px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+#report{display:none}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin:12px 0}
+.score div{border-radius:12px;padding:10px 12px;background:var(--bg)}
+.score b{display:block;font-size:30px;line-height:1.1}
+.score small{font-size:13px;color:var(--mut)}
+.big{font-size:40px!important;color:var(--ok)}
+.issues{list-style:none;padding:0;margin:8px 0}
+.issues li{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:2px}
+.ar{font-family:"Scheherazade New",serif;font-size:24px;direction:rtl;unicode-bidi:isolate}
+.L{font-family:"Scheherazade New",serif;font-size:26px;line-height:1}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;justify-self:start}
+.tag.bad{background:var(--badbg);color:var(--bad)}.tag.near{background:var(--nearbg);color:var(--near)}.tag.miss{background:light-dark(#efe7fb,#2d2148);color:var(--miss)}.tag.ext{background:var(--bg);color:var(--mut)}
+.lrow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.lrow .L{text-align:center;font-size:34px}
+.honest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.honest .card{border-top:5px solid var(--c)}
+.honest ul{margin:6px 0 0;padding-left:20px}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.tech{display:grid;gap:10px}
+.tech .t{display:grid;gap:4px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.mtab{display:grid;gap:0}
+.mtab div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.mtab b{display:block}
+#hist{font-size:14px}
+footer{font-size:13px;color:var(--mut);padding:24px 0}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+.tjw{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:2px}
+.tjw .ar{font-size:26px}
+.ok2{color:var(--ok);font-weight:700}.bad2{color:var(--bad);font-weight:700}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+#tjLive.rec{background:var(--bad);border-color:var(--bad)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+@media (max-width:560px){.mtab div{grid-template-columns:1fr}}
+
+.top{background:var(--band);color:#fff;padding:14px 16px}
+.top .brand{margin:0}.top h1{font-size:20px}.top .logo{width:40px;height:40px;font-size:13px}
+.screen{display:none;padding-top:14px}.screen.on{display:block}
+main{padding:0 0 150px}
+.hello{font-size:22px;font-weight:700;margin:4px 0 12px}
+.hero{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.ring{flex:none;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;align-content:center;background:conic-gradient(var(--gold) var(--p,0%),var(--line) 0);position:relative}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--card)}
+.ring b,.ring small{position:relative}.ring b{font-size:30px;line-height:1}.ring small{font-size:11px;color:var(--mut)}
+.hero-t{font-weight:700;font-size:18px}.hero-s{color:var(--mut);font-size:14px}
+.cta{width:100%;margin:14px 0 4px;min-height:64px;border:0;border-radius:18px;background:var(--gold);color:#1a1200;font:700 20px/1 "Plus Jakarta Sans",sans-serif;display:flex;gap:10px;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(232,169,30,.35)}
+.cta svg{width:26px;height:26px;fill:currentColor}
+.center{text-align:center}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.tile{display:grid;gap:4px;justify-items:start;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:110px}
+.tile svg{width:26px;height:26px;fill:none;stroke:var(--band);stroke-width:2;stroke-linecap:round}
+.tile:nth-child(1) svg{fill:var(--band);stroke:none}
+.tile b{font-size:16px}.tile small{color:var(--mut);font-size:13px;line-height:1.3}
+.big2{font-size:30px;color:var(--band);line-height:1}
+:root[data-theme=dark] .tile svg,:root[data-theme=dark] .big2{stroke:var(--gold);color:var(--gold)}
+.soft{background:light-dark(#eef1f8,#1a2642)}
+.pickbar{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px;gap:8px}
+.pickbar label{color:var(--mut)}
+.pickbar select,.pickbar input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;width:100%}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:10px 0 12px}
+.seg button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.seg #mHafal[aria-pressed=true]{background:var(--gold);color:#1a1200}
+.result{border:2px solid var(--gold)}
+.pill{display:inline-block;font-size:12px;font-weight:700;background:var(--nearbg);color:var(--near);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.tab{display:grid;justify-items:center;gap:2px;min-height:52px;border:0;background:transparent;color:var(--mut);font:600 12px "Plus Jakarta Sans",sans-serif;cursor:pointer;border-radius:12px}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab:nth-child(2) svg{fill:currentColor;stroke:none}
+.tab[aria-current=page]{color:var(--band);background:light-dark(#e9edf7,#1f2c4b)}
+:root[data-theme=dark] .tab[aria-current=page]{color:var(--gold)}
+.dock{bottom:calc(60px + env(safe-area-inset-bottom));display:none}
+.dock.on{display:block}
+details.more{margin-bottom:10px}details.more summary{font-weight:700;font-size:17px;cursor:pointer;min-height:32px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap brand"><div class="logo" aria-hidden="true">RQH</div><div><h1>Rumah Quran Hidayatullah</h1><div class="jargon">Mengaji on the way</div></div></div></header>
+<main><div class="wrap">
+
+<section class="screen" id="s-beranda">
+<p class="hello" id="hello">Assalamu'alaikum, Pak.</p>
+<div class="hero">
+<div class="ring" id="ring"><b id="todayN">0</b><small>sesi hari ini</small></div>
+<div><div class="hero-t" id="heroT">Mari mengaji hari ini</div><div class="hero-s" id="heroS">Satu sesi singkat: dengar, baca per ayat, lalu baca sambung.</div></div>
+</div>
+<button class="cta" id="startBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><span>Mulai mengaji</span></button>
+<p class="note center" id="startInfo"></p>
+<div class="grid4">
+<button class="tile" id="qFree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><b>Baca bebas</b><small>Pilih ayat, baca, lihat hasil</small></button>
+<button class="tile" id="qHafal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg><b>Hafalan</b><small>Teks ditutup sampai dibaca</small></button>
+<button class="tile" id="qDrill"><span class="L big2">ص</span><b>Latih huruf</b><small id="qDrillS">Huruf yang sering keliru</small></button>
+<button class="tile" data-go="tajwid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg><b>Cek tajwid</b><small>Rekam satu ayat</small></button>
+</div>
+<div class="card soft" id="lastCard" hidden></div>
+</section>
+
+<section class="screen" id="s-latihan">
+<div class="pickbar">
+<label>Surah<select id="surah"><option>Memuat…</option></select></label>
+<label>Ayat<input id="from" type="number" min="1" value="1" inputmode="numeric"></label>
+<label>s/d<input id="to" type="number" min="1" value="7" inputmode="numeric"></label>
+</div>
+<div class="seg" role="group" aria-label="Cara latihan">
+<button id="fFree" aria-pressed="true">Bebas</button><button id="fSess" aria-pressed="false">Sesi</button><button id="fDrill" aria-pressed="false">Huruf</button><button id="mHafal" aria-pressed="false" title="Tutup teks untuk hafalan">Hafalan</button>
+</div>
+<div id="sess" class="card" aria-live="polite">
+<div class="stageh" id="sTitle">Sesi terpadu</div>
+<div class="stepper" id="sBar"></div>
+<div id="sText" class="note"></div>
+<div class="row" style="margin-top:10px"><button class="btn pri" id="sNext">Lanjut</button><button class="btn" id="sRe">Ulangi langkah ini</button><button class="btn" id="sEnd">Akhiri sesi</button></div>
+</div>
+
+<div id="drillBox" class="card" style="display:none;margin-bottom:12px">
+<div class="row"><label style="color:var(--mut)">Huruf yang dilatih<select id="dLetter"></select></label><span class="note" id="dInfo"></span></div>
+<p class="note" id="dTip" style="margin:8px 0 0"></p>
+</div>
+
+<div class="card">
+<div id="mushaf" class="mushaf" aria-live="polite">Memuat teks Al-Qur'an…</div>
+<div class="heard" id="heard"></div>
+<div class="legend">
+<span style="--c:var(--ok)">benar</span><span style="--c:var(--near)">ada huruf keliru</span><span style="--c:var(--bad)">kata keliru</span><span style="--c:var(--miss)">terlewat</span><span style="--c:var(--gold)">posisi baca</span>
+</div>
+</div>
+
+<div id="fallback" class="card" style="margin-top:12px;display:none">
+<h3 style="margin-top:0">Cara cadangan: dikte keyboard</h3>
+<p class="note" id="fbwhy">Pengenal suara di halaman ini belum tersedia di perangkat ini.</p>
+<p class="note">Ketuk kotak di bawah, pilih bahasa Arab di keyboard Gboard, tekan ikon mikrofon keyboard, lalu bacalah. Kata akan ditandai sambil Bapak membaca. Teks bacaan bisa juga ditempel di sini.</p>
+<textarea id="typed" lang="ar" dir="rtl" aria-label="Teks bacaan hasil dikte"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn pri" id="check">Periksa bacaan</button><button class="btn" id="clear">Kosongkan</button></div>
+</div>
+
+<section id="report" class="card result" style="margin-top:14px" aria-live="polite">
+<h2 style="margin-top:0" id="rTitle">Laporan bacaan</h2>
+<div class="score" id="rScore"></div>
+<p id="rSummary"></p>
+<div id="rLetters"></div>
+<h3>Catatan per kata</h3>
+<ul class="issues" id="rIssues"></ul>
+<div class="row"><button class="btn pri" id="retry">Ulangi ayat yang keliru</button><button class="btn" id="copy">Salin laporan untuk ustadz</button></div>
+</section>
+
+
+</section>
+
+<section class="screen" id="s-tajwid">
+<section id="tj" class="card">
+<h2 style="margin-top:0">Cek tajwid dari suara</h2><span class="pill">Uji coba</span>
+<p class="note">Model mendengar bunyi bacaan satu ayat, lalu memeriksa mad, ghunnah, ikhfa, iqlab, idgham, qalqalah, tasydid, huruf dan harakat. Semuanya berjalan di HP ini; rekaman tidak dikirim ke mana pun.</p>
+<div id="tjNeed" class="card soft" hidden><b>Model tajwid belum disiapkan.</b><p class="note" style="margin:4px 0 8px">Siapkan sekali di menu Lainnya, lalu kembali ke sini.</p><button class="btn pri" data-go="lainnya">Siapkan model</button></div>
+<h3>Rekam satu ayat</h3>
+<div class="row"><label style="color:var(--mut)">Ayat<input type="number" id="tjAyah" min="1" value="1" inputmode="numeric" style="height:44px;width:84px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></label>
+<button class="btn pri" id="tjLive" hidden>Mulai rekam</button>
+<label class="btn pri filebtn" id="tjRecL">Rekam ayat<input type="file" id="tjRec" accept="audio/*" capture></label>
+<label class="btn filebtn">Pilih rekaman<input type="file" id="tjFile" accept="audio/*"></label></div>
+<p class="note">Baca satu ayat saja, paling lama 30 detik, di tempat yang tenang. Ta'awudz dan basmalah di awal tidak dinilai.</p>
+<div class="prog" id="tjProg" hidden><i></i></div>
+<p id="tjStatus" class="note" aria-live="polite"></p>
+<div id="tjOut"></div>
+<button class="btn" id="tjCmp" hidden>Bandingkan</button>
+<p class="note">Model ini bisa keliru. Data latihnya kebanyakan suara qari laki-laki dewasa, sehingga suara anak dan perempuan lebih sering salah dinilai. Panjang mad dinilai dengan kelonggaran satu harakat. Jadikan catatan ini bahan latihan, lalu pastikan ke ustadz.</p>
+</section>
+
+
+</section>
+
+<section class="screen" id="s-kemajuan">
+<h2 style="margin-top:4px">Kemajuan</h2>
+<div class="score" id="progStats"></div>
+<div class="card"><h3 style="margin-top:0">Riwayat latihan di HP ini</h3>
+<div id="hist" class="note">Belum ada latihan.</div>
+
+</div>
+<h2>Huruf yang perlu dilatih</h2>
+<div class="card" id="weakL"><span class="note">Belum ada catatan huruf. Setelah beberapa kali membaca, huruf yang sering keliru muncul di sini.</span></div>
+
+
+</section>
+
+<section class="screen" id="s-lainnya">
+<h2 style="margin-top:4px">Lainnya</h2>
+<details class="card more" open><summary>Model tajwid</summary>
+<p id="tjModel" class="note">Model belum dimuat.</p>
+<label class="btn filebtn" id="tjPick">Pilih berkas model (int8 atau fp32)<input type="file" id="tjModelFile" accept=".onnx,application/octet-stream"></label>
+<div class="chips" id="tjVer"></div>
+<p class="note">Versi int8 (23 MB) lebih ringan dan menjadi dasar angka akurasi dari pembuatnya. Versi fp32 (83 MB) adalah model yang sama tanpa dipadatkan, lebih lambat dan butuh lebih banyak memori.</p>
+</details>
+<details class="card more"><summary>Yang dinilai mesin, dan yang belum</summary>
+<div class="honest">
+<div class="card" style="--c:var(--ok)"><b>Dinilai di purwarupa ini</b><ul>
+<li>Urutan kata: mana yang terbaca, terlewat, tertukar atau ditambah.</li>
+<li>Huruf tiap kata, tanpa harakat: huruf yang tertukar (misalnya ص dibaca س), hilang, atau tambahan, dari teks yang dikenali mesin.</li>
+<li>Kecepatan baca dan ayat yang perlu diulang.</li>
+<li>Uji coba tajwid dari suara: mad, ghunnah, ikhfa, iqlab, idgham, qalqalah, tasydid, huruf dan harakat, per ayat.</li></ul></div>
+<div class="card" style="--c:var(--bad)"><b>Belum dinilai, tetap setor ke guru</b><ul>
+<li>Hasil uji coba tajwid tetap perlu dipastikan guru; model belum diuji pada pelajar Indonesia.</li>
+<li>Sifat huruf halus seperti tafkhim dan tarqiq, serta waqaf dan ibtida di tengah ayat.</li>
+<li>Penilaian kata dan huruf di bagian atas berasal dari teks pengenal suara, bukan dari bunyi.</li></ul></div>
+</div>
+<p class="note">Pengenal suara umum cenderung menebak kata yang "seharusnya", sehingga sebagian kesalahan huruf bisa lolos tanpa tanda. Hijau berarti kata dikenali, belum berarti bacaannya sudah sempurna.</p>
+
+</details>
+<details class="card more"><summary>Metode belajar yang dipakai</summary>
+<p>Penelitian tentang Iqro, Ummi, Wafa dan Tilawati menunjukkan semuanya efektif bila dijalankan dengan disiplin. Unsur yang sama-sama ada di metode itu saya terapkan di RQH:</p>
+<div class="card mtab" id="mtab"></div>
+<p class="note">Penelitian juga konsisten menyebut kompetensi guru sebagai penentu utama. Karena itu RQH dirancang sebagai teman latihan di antara pertemuan dengan ustadz, dan laporannya dibuat untuk disetorkan.</p>
+
+</details>
+<details class="card more"><summary>Rancangan aplikasi lengkap</summary>
+<p>Teknologinya sudah cukup untuk menilai kata dengan baik. Penilaian huruf dan tajwid dari bunyi mulai bisa dilakukan oleh model terbuka yang berjalan di HP, tetapi ketelitiannya masih di bawah guru, terutama untuk suara anak dan perempuan.</p>
+<div class="card tech" id="tech"></div>
+
+<h3>Pembeda untuk pengguna Indonesia</h3>
+<ul>
+<li><b>Setoran ke ustadz:</b> mesin memeriksa kata dan huruf, guru mengesahkan tajwid dari rekaman dan laporan.</li>
+<li><b>Mengikuti metode yang dikenal:</b> sesi mengikuti tahapan Ummi dan Wafa, naik ayat setelah lulus seperti tashih jilid.</li>
+<li><b>Target harian:</b> tersambung ke target tilawah seperti 1 juz sehari di aplikasi GNH.</li>
+<li><b>Mode hafalan dan latihan huruf:</b> untuk murajaah tahfidz dan perbaikan huruf yang sering tertukar.</li>
+<li><b>Jujur soal batas:</b> setiap laporan menyebut apa yang dinilai mesin dan apa yang belum.</li>
+</ul>
+
+<h3>Tahapan pengembangan</h3>
+<ol class="steps">
+<li><b>Tahap 1, sudah ada:</b> penilaian kata dan huruf dari teks pengenal suara, sesi terpadu, latihan huruf.</li>
+<li><b>Tahap 2, uji coba sekarang:</b> model tajwid terbuka (23 MB) yang mendengar bunyi langsung di HP. Berikutnya diuji banding dengan penilaian ustadz pada santri RQH sebelum mengklaim akurasi.</li>
+<li><b>Tahap 3:</b> aplikasi Android dengan akun halaqah, rekaman setoran, audio contoh qari berizin, dan data suara santri Indonesia yang dikumpulkan dengan izin.</li>
+</ol>
+
+</details>
+<details class="card more"><summary>Sumber</summary>
+<ul class="note">
+<li><a href="https://consensus.app/papers/details/w:756a6d20-6c3a-4bcf-ab3b-1a96f3ba325e/">Khasanah dkk. (2026), Perbandingan efektivitas metode Ummi dan Iqra'</a></li>
+<li><a href="https://consensus.app/papers/details/w:f212fb3e-9175-4c9b-81ee-3cb2984b0746/">Taufiqurrahman (2025), Efektivitas metode pembelajaran Al-Qur'an: Iqra, Tilawati, Ummi</a></li>
+<li><a href="https://journal.unsika.ac.id/index.php/muntazam/article/download/13302/5118/38557">Nurdaningsih &amp; Setiawan (2024), Penerapan metode Ummi</a></li>
+<li><a href="https://core.ac.uk/download/289714204.pdf">Dwiyanti dkk., Penerapan metode Wafa</a></li>
+<li><a href="https://consensus.app/papers/details/w:6ce17dac-c33e-4692-b8d5-cfc83a790752/">Dariyanto dkk. (2025), Efektivitas metode Ummi pada kelas ibu-ibu</a></li>
+<li><a href="https://eprints.umm.ac.id/id/eprint/33751/3/BAB%20II.pdf">Ciri-ciri metode Iqro' (repositori UMM)</a></li>
+<li><a href="https://consensus.app/papers/details/w:deb2a492-ba89-4922-a2b0-61dde3a5b701/">Mulyani dkk. (2026), Aplikasi Al-Qur'an digital dan kelancaran tajwid</a></li>
+<li><a href="https://consensus.app/papers/details/w:7b4af67c-f96f-4340-93c1-3d584f949147/">Mustapa dkk. (2025), AI di aplikasi Tarteel untuk hafalan</a></li>
+<li><a href="https://tarteel.ai/blog/introducing-mistake-detection/">Tarteel: Introducing Mistake Detection</a></li>
+<li><a href="https://huggingface.co/HisnLabs/tajweed-v2">HisnLabs Tajweed v2 (Hugging Face)</a>, model yang dipakai untuk uji coba tajwid</li>
+<li><a href="https://arxiv.org/abs/2509.00094">Automatic Pronunciation Error Detection and Correction of the Holy Quran's Learners (arXiv 2509.00094)</a></li>
+<li><a href="https://arxiv.org/pdf/2510.12858">A Critical Review of the Need for Knowledge-Centric Evaluation of Quranic Recitation (arXiv 2510.12858)</a></li>
+</ul>
+
+</details>
+<footer>RQH: Rumah Quran Hidayatullah, mengaji on the way. Teks Al-Qur'an: Tanzil Quran Text (Simple, versi 1.0.2), © 2008-2010 Tanzil.net, lisensi Creative Commons Attribution 3.0, disalin utuh tanpa perubahan. Sumber dan pembaruan: <a href="http://tanzil.net">tanzil.net</a>. Huruf Arab: Scheherazade New (SIL, OFL). Penilaian tajwid: model HisnLabs tajweed-v2 dan aturan imam.py (Apache-2.0), dijalankan dengan onnxruntime-web (MIT); bunyi rujukan dihitung dengan quran-transcript (MIT) dari teks Tanzil Uthmani 1.1 (CC BY 3.0). Ringkasan makhraj di halaman ini bersifat umum, rujuk guru untuk koreksi.</footer>
+</section>
+
+</div></main>
+<div class="dock" id="dock"><div class="wrap">
+<button id="mic" aria-live="polite"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><span id="micTxt">Mulai membaca</span></button>
+<span id="timer">0:00</span>
+</div></div>
+<nav class="tabbar" aria-label="Menu utama"><button class="tab" data-go="beranda" aria-label="Beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></button><button class="tab" data-go="latihan" aria-label="Latihan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg><span>Latihan</span></button><button class="tab" data-go="tajwid" aria-label="Tajwid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg><span>Tajwid</span></button><button class="tab" data-go="kemajuan" aria-label="Kemajuan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Kemajuan</span></button><button class="tab" data-go="lainnya" aria-label="Lainnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Lainnya</span></button></nav>
+<div class="toast" id="toast"></div>
+<script src="js/tajwid.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let AYAT=[],SURAH=[],OFF=[],words=[],flow='free',hafal=false,dict=null,dictReady=false,listening=false,finalTxt='',partial='',t0=0,tick=null,lastRes=null,fallbackOn=false,sess=null,drillL='ص';
+
+// ---- huruf ----
+const NAMES={'ا':'alif','ب':'ba','ت':'ta','ث':'tsa','ج':'jim','ح':'ha (tengah)','خ':'kha','د':'dal','ذ':'dzal','ر':'ra','ز':'zai','س':'sin','ش':'syin','ص':'shad','ض':'dhad','ط':'tha','ظ':'zha','ع':'ain','غ':'ghain','ف':'fa','ق':'qaf','ك':'kaf','ل':'lam','م':'mim','ن':'nun','ه':'ha (pangkal)','و':'wau','ي':'ya'};
+const TIPS={
+'ص':'Shad keluar dari ujung lidah dekat gigi seri bawah seperti sin, tetapi pangkal lidah naik sehingga bunyinya tebal. Sin tipis.',
+'س':'Sin tipis dan berdesis, lidah tidak naik. Jangan ditebalkan menjadi shad.',
+'ث':'Tsa: ujung lidah menyentuh ujung gigi seri atas, desisnya lembut. Jangan dibaca sin.',
+'ط':'Tha: ujung lidah menekan pangkal gigi seri atas, lidah naik dan bunyinya tebal. Ta tipis.',
+'ت':'Ta tipis, ujung lidah di pangkal gigi seri atas tanpa menebalkan.',
+'ض':'Dhad: tepi lidah menempel ke gigi geraham atas, bunyinya tebal. Jangan dibaca dal atau zha.',
+'د':'Dal tipis, ujung lidah di pangkal gigi seri atas.',
+'ظ':'Zha: ujung lidah menyentuh ujung gigi seri atas, tebal. Dzal sama tempatnya tetapi tipis.',
+'ذ':'Dzal: ujung lidah menyentuh ujung gigi seri atas, tipis. Jangan dibaca zai atau dal.',
+'ز':'Zai: berdesis seperti sin tetapi bersuara. Jangan tertukar dengan dzal.',
+'ح':'Ha tengah keluar dari tengah tenggorokan, bunyi berdesir tanpa serak. Ha pangkal lebih dalam dan ringan.',
+'ه':'Ha pangkal keluar dari pangkal tenggorokan (paling dalam), ringan. Jangan dikeraskan menjadi ha tengah.',
+'خ':'Kha dari ujung tenggorokan dekat mulut, berdesir dan tebal.',
+'ع':'Ain dari tengah tenggorokan, tertahan sebentar. Jangan dibaca hamzah atau alif.',
+'غ':'Ghain dari ujung tenggorokan, bersuara dan tebal. Jangan tertukar dengan kha.',
+'ق':'Qaf: pangkal lidah paling dalam menyentuh langit-langit lunak, tebal. Kaf sedikit lebih ke depan dan tipis.',
+'ك':'Kaf tipis, sedikit di depan tempat qaf.',
+'ش':'Syin dari tengah lidah dengan langit-langit, desisnya menyebar.',
+'ج':'Jim dari tengah lidah dengan langit-langit, jangan dibaca seperti huruf j yang lembek.',
+'و':'Perhatikan huruf wau yang kerap terlewat, misalnya wau sambung di awal kata.'};
+
+const norm=s=>s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')
+ .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'')
+ .replace(/[^\u0621-\u064A]/g,'');
+const lev=(a,b)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+const loose=w=>w[0]+w.slice(1).replace(/ا/g,'');
+const sim=(a,b)=>a===b||loose(a)===loose(b)?1:Math.min(.79,1-lev(a,b)/Math.max(a.length,b.length));
+
+// beda huruf satu kata: tertukar, hilang, tambahan (alif tengah diabaikan karena beda ejaan)
+function ldiff(a,b){
+ const m=a.length,n=b.length,D=[];for(let i=0;i<=m;i++){D.push(new Array(n+1).fill(0));D[i][0]=i}for(let j=0;j<=n;j++)D[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ const ops=[];let i=m,j=n;
+ while(i>0||j>0){
+  if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)){if(a[i-1]!==b[j-1])ops.push({k:'sub',e:a[i-1],h:b[j-1]});i--;j--}
+  else if(i>0&&D[i][j]===D[i-1][j]+1){if(!(a[i-1]==='ا'&&i>1))ops.push({k:'del',e:a[i-1]});i--}
+  else{if(!(b[j-1]==='ا'&&j>1))ops.push({k:'ins',h:b[j-1]});j--}
+ }
+ return ops.reverse();
+}
+const descL=o=>o.k==='sub'?'<span class="L">'+o.e+'</span> dibaca <span class="L">'+o.h+'</span>':o.k==='del'?'<span class="L">'+o.e+'</span> terlewat':'tambahan <span class="L">'+o.h+'</span>';
+
+function tokens(txt){return txt.split(/\s+/).map(norm).filter(Boolean)}
+
+function align(E,H){
+ const n=E.length,m=H.length,G=-1,S=[],B=[],sc=[];
+ for(let i=0;i<=n;i++){S.push(new Float32Array(m+1));B.push(new Uint8Array(m+1))}
+ for(let i=1;i<=n;i++){S[i][0]=i*G;B[i][0]=1}
+ for(let j=1;j<=m;j++){S[0][j]=j*G;B[0][j]=2}
+ for(let i=1;i<=n;i++){sc[i]=new Float32Array(m+1);for(let j=1;j<=m;j++){const s=sim(E[i-1],H[j-1]);sc[i][j]=s;const d=S[i-1][j-1]+(s>=.8?2:s>=.5?.6:-1),u=S[i-1][j]+G,l=S[i][j-1]+G;if(d>=u&&d>=l){S[i][j]=d;B[i][j]=0}else if(u>=l){S[i][j]=u;B[i][j]=1}else{S[i][j]=l;B[i][j]=2}}}
+ let bi=0,bs=-1e9;for(let i=0;i<=n;i++)if(S[i][m]>bs){bs=S[i][m];bi=i}
+ const ops=[];let i=bi,j=m;
+ while(i>0||j>0){const b=B[i][j];if(i>0&&j>0&&b===0){const s=sc[i][j];ops.push({e:i-1,h:j-1,k:s>=.8?'ok':s>=.5?'near':'bad'});i--;j--}else if(i>0&&(j===0||b===1)){ops.push({e:i-1,k:'miss'});i--}else{ops.push({h:j-1,k:'ext'});j--}}
+ ops.reverse();
+ return {ops,read:bi};
+}
+
+function stripOpeners(H){
+ if(flow==='drill')return H;
+ const pre=[tokens('أعوذ بالله من الشيطان الرجيم'),tokens('بسم الله الرحمن الرحيم')];
+ const s=+$('surah').value,f=+$('from').value;
+ for(const p of pre){
+  if(s===1&&f===1&&p[0]===norm('بسم'))continue;
+  if(H.length>=p.length&&p.every((w,k)=>sim(w,H[k])>=.75))H=H.slice(p.length);
+ }
+ return H;
+}
+
+function evaluate(text){
+ const E=words.map(w=>w.n),Hraw=text.split(/\s+/).filter(w=>norm(w)),H=stripOpeners(Hraw.map(norm));
+ const res=align(E,H);res.H=Hraw.slice(Hraw.length-H.length);res.Hn=H;
+ return res;
+}
+
+const lastRead=res=>{let l=-1;for(const o of res.ops)if(o.e!==undefined&&o.k!=='miss')l=Math.max(l,o.e);return l};
+
+function paint(res){
+ document.querySelectorAll('.w').forEach(el=>el.className='w');
+ const last=lastRead(res);
+ for(const o of res.ops){if(o.e===undefined)continue;const el=$('w'+o.e);if(!el)continue;
+  if(o.k==='miss'){if(o.e<last)el.classList.add('miss')}else el.classList.add(o.k)}
+ const nx=$('w'+(last+1));if(nx)nx.classList.add('cur');
+ if(listening&&nx)nx.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+
+function live(){
+ const txt=(finalTxt+' '+partial).trim();
+ $('heard').innerHTML=txt?'Terdengar: <b>'+esc(txt.split(/\s+/).slice(-8).join(' '))+'</b>':'';
+ paint(evaluate(txt));
+}
+
+function wordsOf(s,a){
+ const out=[];let raw=AYAT[OFF[s-1]+a-1].split(' '),basm='';
+ if(a===1&&s!==1&&s!==9&&raw.slice(0,4).map(norm).join('')===norm('بسم الله الرحمن الرحيم')){basm=raw.slice(0,4).join(' ');raw=raw.slice(4)}
+ for(const r of raw){const n=norm(r);if(!n){if(out.length)out[out.length-1].d+=' '+r;continue}out.push({d:r,n,a,s})}
+ return {out,basm};
+}
+
+function render(){
+ $('report').style.display='none';$('heard').textContent='';
+ if(flow==='drill')return renderDrill();
+ const s=+$('surah').value,cnt=SURAH[s-1][0];
+ let f=Math.max(1,Math.min(cnt,+$('from').value||1)),t=Math.max(f,Math.min(cnt,+$('to').value||f));
+ if(t-f>59)t=f+59;
+ $('from').value=f;$('to').value=t;$('from').max=$('to').max=cnt;
+ words=[];let html='',basmT='';
+ for(let a=f;a<=t;a++){const {out,basm}=wordsOf(s,a);if(basm)basmT=basm;
+  for(const w of out){html+='<span class="w" id="w'+words.length+'">'+esc(w.d)+'</span> ';words.push(w)}
+  html+='<span class="num">﴿'+a.toLocaleString('ar-EG')+'﴾</span> ';}
+ $('mushaf').className='mushaf'+(hafal?' hide':'');
+ $('mushaf').innerHTML=(basmT?'<div class="basm">'+esc(basmT)+'</div>':'')+html;
+ saveSel();
+ if($('tjAyah'))$('tjAyah').value=f;
+}
+
+function renderDrill(){
+ const s=+$('surah').value,seen=new Set(),pick=[];
+ const take=sn=>{for(let a=1;a<=SURAH[sn-1][0]&&pick.length<12;a++)for(const w of wordsOf(sn,a).out){if(pick.length>=12)break;if(w.n.includes(drillL)&&!seen.has(w.n)&&w.n.length>2){seen.add(w.n);pick.push(w)}}};
+ take(s);for(let sn=114;pick.length<12&&sn>=78;sn--)if(sn!==s)take(sn);
+ words=pick;
+ $('mushaf').className='mushaf drill'+(hafal?' hide':'');
+ $('mushaf').innerHTML=words.map((w,i)=>'<span class="w" id="w'+i+'">'+esc(w.d)+'</span><span class="ref">'+w.s+':'+w.a+'</span>').join(' ');
+ $('dInfo').textContent=words.length+' kata dari Al-Qur\'an yang memuat huruf '+NAMES[drillL]+'. Baca berurutan dari kanan.';
+ $('dTip').textContent=TIPS[drillL]||'Perhatikan makhraj huruf ini bersama guru.';
+ saveSel();
+}
+
+function saveSel(){try{localStorage.setItem('tn-sel',JSON.stringify({s:+$('surah').value,f:+$('from').value,t:+$('to').value,hafal,drillL}))}catch(e){}}
+function fmt(ms){const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+function report(text,ms){
+ const res=evaluate(text);lastRes=res;paint(res);
+ document.querySelectorAll('.w.cur').forEach(e=>e.classList.remove('cur'));
+ const last=lastRead(res),c={ok:0,near:0,bad:0,miss:0,ext:0},iss=[];
+ let lTot=0,lErr=0;const lc={},pairs={};
+ for(const o of res.ops){
+  if(o.k==='miss'&&o.e>last)continue;c[o.k]++;
+  if(o.e!==undefined&&o.k!=='miss'&&o.k!=='bad')lTot+=words[o.e].n.length;
+  if(o.k==='near'){o.L=ldiff(words[o.e].n,res.Hn[o.h]);for(const d of o.L){lErr++;const key=d.e||d.h;lc[key]=(lc[key]||0)+1;if(d.k==='sub'){const p=d.e+'>'+d.h;pairs[p]=(pairs[p]||0)+1}}}
+  if(o.k!=='ok')iss.push(o);
+ }
+ const tried=c.ok+c.near+c.bad+c.miss;
+ if(!tried){toast('Belum ada kata yang cocok dengan teks ini.');return null}
+ const pct=Math.round(100*(c.ok+.5*c.near)/tried),lp=lTot?Math.max(0,Math.round(100*(1-lErr/lTot))):0;
+ const read=last+1,wpm=ms?Math.round(read/(ms/60000)):0,done=read>=words.length;
+ const s=+$('surah').value,sn=SURAH[s-1][2];
+ const scope=flow==='drill'?'latihan huruf '+NAMES[drillL]:sn+' '+$('from').value+'-'+$('to').value;
+ $('rTitle').textContent='Laporan '+scope;
+ $('rScore').innerHTML=[[pct+'%','kata benar','big'],[lp+'%','ketepatan huruf'],[c.near,'kata dengan huruf keliru'],[c.bad,'kata keliru'],[c.miss,'terlewat'],[c.ext,'tambahan atau ulang']].concat(ms?[[wpm,'kata per menit'],[fmt(ms),'durasi']]:[])
+  .map(([v,l,k])=>'<div><b class="'+(k||'')+'">'+esc(v)+'</b><small>'+esc(l)+'</small></div>').join('');
+ const bad=flow==='drill'?[]:[...new Set(iss.filter(o=>o.e!==undefined).map(o=>words[o.e].a))];
+ let sum=flow==='drill'?(done?'Semua kata latihan sudah dibaca. ':'Latihan berhenti di kata ke-'+(read+1)+'. '):(done?'Semua ayat yang dipilih sudah dibaca. ':'Bacaan berhenti di ayat '+words[Math.min(read,words.length-1)].a+'; sisa ayat tidak dihitung. ');
+ sum+=flow==='drill'?'':(bad.length?'Ayat yang perlu diulang: '+bad.join(', ')+'.':'Tidak ada kata yang ditandai. Harakat dan tajwid tetap perlu diperiksa guru.');
+ $('rSummary').textContent=sum;
+ const top=Object.entries(lc).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ $('rLetters').innerHTML=top.length?'<h3>Penilaian huruf</h3>'+top.map(([L,n])=>{const pr=Object.entries(pairs).filter(([p])=>p[0]===L).map(([p,k])=>'<span class="L">'+p[0]+'</span> dibaca <span class="L">'+p[2]+'</span> ('+k+'x)').join(', ');
+  return '<div class="lrow"><span class="L">'+L+'</span><span><b>'+esc(NAMES[L]||L)+'</b>, '+n+' kali. '+(pr?pr+'. ':'')+'<br><span class="note">'+esc(TIPS[L]||'Perhatikan makhraj huruf ini bersama guru.')+'</span></span><button class="btn" data-drill="'+L+'">Latih</button></div>'}).join(''):(lTot?'<h3>Penilaian huruf</h3><p class="note">Tidak ada huruf yang tertukar pada kata yang dikenali.</p>':'');
+ const lbl={near:'Huruf keliru',bad:'Kata keliru',miss:'Terlewat',ext:'Tambahan'};
+ $('rIssues').innerHTML=iss.slice(0,40).map(o=>{
+  const exp=o.e!==undefined?words[o.e]:null,h=o.h!==undefined?res.H[o.h]:null;
+  return '<li><span class="tag '+o.k+'">'+lbl[o.k]+(exp&&flow!=='drill'?' · ayat '+exp.a:'')+'</span>'+
+   (exp?'<span>Seharusnya: <span class="ar">'+esc(exp.d)+'</span></span>':'')+
+   (h?'<span>Terdengar: <span class="ar">'+esc(h)+'</span></span>':'')+
+   (o.L&&o.L.length?'<span>'+o.L.map(descL).join(' · ')+'</span>':'')+'</li>'}).join('')+(iss.length>40?'<li class="note">dan '+(iss.length-40)+' catatan lain.</li>':'')||'<li class="note">Tidak ada catatan.</li>';
+ $('retry').style.display=bad.length&&!sess?'':'none';
+ $('retry').dataset.a=bad.length?Math.min(...bad)+'-'+Math.max(...bad):'';
+ $('report').style.display='block';
+ const summary={sn:scope,pct,lp,c,wpm,ms,bad,sum,done,top};
+ lastRes.summary=summary;
+ saveHist(summary);saveLetters(lc,lTot);
+ if(sess)sessAfter(summary);else $('report').scrollIntoView({block:'start'});
+ return summary;
+}
+
+// ---- riwayat & huruf lemah ----
+function saveHist(r){
+ try{const h=JSON.parse(localStorage.getItem('tn-hist')||'[]');h.unshift({ts:Date.now(),d:new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}),s:r.sn,p:r.pct,l:r.lp,w:r.wpm});localStorage.setItem('tn-hist',JSON.stringify(h.slice(0,20)))}catch(e){}
+ showHist();
+}
+function showHist(){
+ try{const h=JSON.parse(localStorage.getItem('tn-hist')||'[]');if(!h.length)return;
+  $('hist').innerHTML=h.slice(0,6).map(x=>esc(x.d)+' · '+esc(x.s)+' · kata <b>'+esc(x.p)+'%</b>'+(x.l!=null?' · huruf '+esc(x.l)+'%':'')+(x.w?' · '+esc(x.w)+' kata/menit':'')).join('<br>')}catch(e){}
+}
+function saveLetters(lc,tot){
+ if(!tot)return;
+ try{const m=JSON.parse(localStorage.getItem('tn-letters')||'{}');for(const [L,n] of Object.entries(lc))m[L]=(m[L]||0)+n;localStorage.setItem('tn-letters',JSON.stringify(m))}catch(e){}
+ showLetters();
+}
+function showLetters(){
+ try{const m=JSON.parse(localStorage.getItem('tn-letters')||'{}'),e=Object.entries(m).filter(([L])=>NAMES[L]).sort((a,b)=>b[1]-a[1]).slice(0,5);if(!e.length)return;
+  $('weakL').innerHTML=e.map(([L,n])=>'<div class="lrow"><span class="L">'+L+'</span><span><b>'+esc(NAMES[L])+'</b>, keliru '+n+' kali sejauh ini<br><span class="note">'+esc(TIPS[L]||'Perhatikan makhraj huruf ini bersama guru.')+'</span></span><button class="btn" data-drill="'+L+'">Latih</button></div>').join('')+'<div class="row" style="margin-top:8px"><button class="btn" id="resetL">Hapus catatan huruf</button></div>';
+  $('resetL').onclick=()=>{try{localStorage.removeItem('tn-letters')}catch(e){}$('weakL').innerHTML='<span class="note">Catatan huruf dihapus.</span>'};
+ }catch(e){}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-drill]');if(!b)return;drillL=b.dataset.drill;$('dLetter').value=drillL;go('latihan');setFlow('drill')});
+
+// ---- sesi terpadu (tahapan mengikuti Ummi dan Wafa) ----
+function startSess(){
+ const s=+$('surah').value;let f=+$('from').value,t=+$('to').value;
+ if(t-f>9){t=f+9;toast('Satu sesi paling banyak 10 ayat. Saya ambil ayat '+f+'-'+t+'.')}
+ const steps=[{k:'buka',h:'Pembuka',f,t}];
+ let weak=[];try{weak=(JSON.parse(localStorage.getItem('tn-weak')||'{}')[s]||[])}catch(e){}
+ if(weak.length)steps.push({k:'muraja',h:'Murajaah ayat yang kemarin keliru',f:Math.min(...weak),t:Math.max(...weak)});
+ steps.push({k:'contoh',h:'Dengar contoh (talaqqi)',f,t});
+ for(let a=f;a<=t;a++)steps.push({k:'ayat',h:'Latihan ayat '+a,f:a,t:a});
+ steps.push({k:'sambung',h:'Baca sambung (tikrar)',f,t},{k:'tutup',h:'Evaluasi dan rencana',f,t});
+ sess={s,f,t,steps,i:0,tries:0,flag:[],res:[]};
+ $('sess').style.display='block';showStep();
+}
+function showStep(){
+ const st=sess.steps[sess.i];
+ $('sBar').innerHTML=sess.steps.map((x,i)=>'<i class="'+(i<sess.i?(x.flag?'flag':'done'):i===sess.i?'now':'')+'"></i>').join('');
+ $('sTitle').textContent='Langkah '+(sess.i+1)+' dari '+sess.steps.length+': '+st.h;
+ const T={
+  buka:'Luruskan niat. Bacalah ta\'awudz dan basmalah sebelum ayat; RQH mengabaikan keduanya saat menilai. Ketuk Lanjut bila siap.',
+  muraja:'Ulang dulu ayat yang kemarin belum lulus, sebelum masuk bacaan baru.',
+  contoh:'Dengarkan ayat '+sess.f+'-'+sess.t+' dari guru atau murattal pilihan Bapak, sambil mengikuti teks. Bacaan yang benar ditiru, bukan ditebak. Ketuk Lanjut setelah mendengar.',
+  ayat:'Baca ayat ini. Lulus bila semua kata dan huruf benar, paling banyak 3 kali percobaan. Bila belum lulus, ayat ditandai untuk disetorkan ke ustadz.',
+  sambung:'Sekarang baca seluruh ayat '+sess.f+'-'+sess.t+' tanpa berhenti, untuk melancarkan sambungan antarayat.',
+  tutup:''};
+ const needRead=['muraja','ayat','sambung'].includes(st.k);
+ $('sText').textContent=T[st.k]+(needRead&&sess.tries?' Percobaan ke-'+(sess.tries+1)+' dari 3.':'');
+ $('sNext').textContent=needRead?'Lewati langkah ini':(st.k==='tutup'?'Selesai':'Lanjut');
+ $('sRe').style.display=needRead?'':'none';
+ if(st.k==='tutup')return closeSess();
+ $('from').value=st.f;$('to').value=st.t;render();
+}
+function sessAfter(r){
+ const st=sess.steps[sess.i];if(!['muraja','ayat','sambung'].includes(st.k))return;
+ const pass=r.done&&r.c.bad===0&&r.c.miss===0&&r.c.near===0;
+ sess.tries++;
+ if(st.k==='sambung'&&!pass&&r.bad)for(const a of r.bad)if(!sess.flag.includes(a))sess.flag.push(a);
+ if(pass){st.ok=true;sess.res.push({h:st.h,ok:true,p:r.pct});toast('Lulus. Lanjut ke langkah berikutnya.');sess.i++;sess.tries=0;showStep();$('report').style.display='block';}
+ else if(sess.tries>=3){st.flag=true;if(st.k==='ayat')sess.flag.push(st.f);sess.res.push({h:st.h,ok:false,p:r.pct});toast('Belum lulus setelah 3 kali. Ayat ditandai untuk ustadz.');sess.i++;sess.tries=0;showStep();$('report').style.display='block';}
+ else{$('sText').textContent='Belum lulus ('+r.pct+'% kata benar). Lihat catatan di laporan, lalu baca ulang ayat ini. Percobaan ke-'+(sess.tries+1)+' dari 3.';$('report').scrollIntoView({block:'start'})}
+}
+function closeSess(){
+ const passed=sess.steps.filter(x=>x.ok).length,flagged=sess.flag.sort((a,b)=>a-b);
+ try{const w=JSON.parse(localStorage.getItem('tn-weak')||'{}');w[sess.s]=flagged;localStorage.setItem('tn-weak',JSON.stringify(w))}catch(e){}
+ $('sText').innerHTML=esc('Sesi '+SURAH[sess.s-1][2]+' '+sess.f+'-'+sess.t+' selesai. '+passed+' langkah baca lulus. ')+(flagged.length?esc('Ayat yang perlu disetorkan ke ustadz dan diulang besok: '+flagged.join(', ')+'.'):'Semua ayat lulus menurut mesin. Tetap setorkan ke ustadz untuk tajwid.');
+ $('sNext').style.display='none';$('sRe').style.display='none';
+ $('sBar').innerHTML=sess.steps.map(x=>'<i class="'+(x.flag?'flag':'done')+'"></i>').join('');
+ lastRes=lastRes||{};lastRes.sessSum='Sesi terpadu '+SURAH[sess.s-1][2]+' '+sess.f+'-'+sess.t+': '+passed+' langkah lulus'+(flagged.length?'; ayat perlu dibimbing: '+flagged.join(', '):'')+'.';
+}
+$('sNext').addEventListener('click',()=>{if(!sess)return;const st=sess.steps[sess.i];if(['muraja','ayat','sambung'].includes(st.k)){st.skip=true}sess.i++;sess.tries=0;showStep()});
+$('sRe').addEventListener('click',()=>{render();toast('Silakan baca ulang.')});
+$('sEnd').addEventListener('click',()=>{sess=null;$('sess').style.display='none';$('sNext').style.display='';setFlow('free')});
+
+// ---- alur & kontrol ----
+function setFlow(f){
+ if(listening)return toast('Selesaikan bacaan dulu.');
+ flow=f;for(const [id,v] of [['fFree','free'],['fSess','sess'],['fDrill','drill']])$(id).setAttribute('aria-pressed',f===v);
+ $('drillBox').style.display=f==='drill'?'block':'none';
+ if(f!=='sess'){sess=null;$('sess').style.display='none';$('sNext').style.display=''}
+ render();
+ if(f==='sess'){$('sNext').style.display='';startSess()}
+}
+$('fFree').addEventListener('click',()=>setFlow('free'));
+$('fSess').addEventListener('click',()=>setFlow('sess'));
+$('fDrill').addEventListener('click',()=>setFlow('drill'));
+$('mHafal').addEventListener('click',()=>{hafal=!hafal;$('mHafal').setAttribute('aria-pressed',hafal);$('mushaf').classList.toggle('hide',hafal);saveSel()});
+$('dLetter').addEventListener('change',()=>{drillL=$('dLetter').value;render()});
+
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3600)}
+function showFallback(why){fallbackOn=true;$('fallback').style.display='block';if(why)$('fbwhy').textContent=why;$('micTxt').textContent='Pakai dikte keyboard'}
+function setMic(on){listening=on;$('mic').classList.toggle('on',on);$('micTxt').textContent=on?'Selesai, lihat laporan':(fallbackOn?'Pakai dikte keyboard':'Mulai membaca')}
+
+const reasons={not_granted:'Izin mikrofon untuk halaman ini ditolak. Bapak bisa mengubahnya di menu Izin halaman, atau pakai dikte keyboard.',unavailable:'Pengenal suara bahasa Arab belum tersedia untuk akun atau perangkat ini.',rate_limited:'Mikrofon sedang dipakai. Coba lagi sebentar.',upstream_error:'Mikrofon atau layanan suara bermasalah. Coba lagi, atau pakai dikte keyboard.',dismissed:'Pertanyaan izin ditutup. Ketuk lagi untuk mencoba.'};
+
+$('mic').addEventListener('click',()=>{
+ if(listening){
+  setMic(false);clearInterval(tick);const ms=Date.now()-t0;
+  dict.stop().catch(()=>{}).then(()=>{partial='';live();report(finalTxt,ms)});
+  return;
+ }
+ if(!dict){
+  if(!dictReady)toast('Pengenal suara masih disiapkan. Coba lagi beberapa detik lagi.');
+  showFallback(dictReady?'Pengenal suara di halaman ini hanya jalan di Chrome (bukan aplikasi Claude). Sementara itu, pakai dikte keyboard.':null);
+  $('typed').focus();return;
+ }
+ finalTxt='';partial='';$('report').style.display='none';paint({ops:[]});
+ const p=dict.start({language:'ar'});
+ p.then(()=>{setMic(true);t0=Date.now();$('timer').textContent='0:00';tick=setInterval(()=>$('timer').textContent=fmt(Date.now()-t0),500)})
+  .catch(e=>{setMic(false);const r=reasons[e&&e.code]||'Pengenal suara tidak bisa dimulai.';if(e&&(e.code==='dismissed'||e.code==='rate_limited'))toast(r);else showFallback(r)});
+});
+
+$('typed').addEventListener('input',()=>{$('heard').textContent='';paint(evaluate($('typed').value))});
+$('check').addEventListener('click',()=>{report($('typed').value,0);$('typed').value=''});
+$('clear').addEventListener('click',()=>{$('typed').value='';render()});
+$('retry').addEventListener('click',()=>{const [a,b]=$('retry').dataset.a.split('-');$('from').value=a;$('to').value=b;render();window.scrollTo({top:0});toast('Silakan baca ulang ayat '+a+(a!==b?'-'+b:'')+'.')});
+$('copy').addEventListener('click',()=>{
+ const r=lastRes&&lastRes.summary;if(!r)return;
+ const lines=['Laporan latihan mengaji, RQH: Rumah Quran Hidayatullah','Bacaan: '+r.sn,'Kata benar: '+r.pct+'% (huruf keliru di '+r.c.near+' kata, kata keliru '+r.c.bad+', terlewat '+r.c.miss+', tambahan '+r.c.ext+')','Ketepatan huruf: '+r.lp+'%'];
+ if(r.top&&r.top.length)lines.push('Huruf yang perlu dilatih: '+r.top.map(([L,n])=>L+' ('+(NAMES[L]||'')+', '+n+'x)').join(', '));
+ if(r.ms)lines.push('Kecepatan: '+r.wpm+' kata per menit, durasi '+fmt(r.ms));
+ lines.push(r.sum);if(lastRes.sessSum)lines.push(lastRes.sessSum);
+ if(lastTj)lines.push('Uji coba tajwid (model '+lastTj.v+') '+lastTj.s+' ayat '+lastTj.a+': '+lastTj.okN+' dari '+lastTj.n+' kata tanpa catatan'+(lastTj.notes.length?'. '+lastTj.notes.slice(0,6).join(' | '):''));
+ lines.push('Catatan: harakat, makhraj dari bunyi, dan tajwid belum dinilai mesin, mohon diperiksa ustadz.','Mengaji on the way.');
+ navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Laporan disalin. Tempel di WhatsApp ke ustadz.'),()=>toast('Tidak bisa menyalin di perangkat ini.'));
+});
+$('surah').addEventListener('change',()=>{const c=SURAH[$('surah').value-1][0];$('from').value=1;$('to').value=Math.min(c,c<=40?c:10);if(flow==='sess')setFlow('sess');else render()});
+$('from').addEventListener('change',()=>{if(flow==='sess')setFlow('sess');else render()});$('to').addEventListener('change',()=>{if(flow==='sess')setFlow('sess');else render()});
+
+$('dLetter').innerHTML=Object.keys(TIPS).filter(L=>L!=='و').concat(['ر','ل','ن','م','ب','ف']).map(L=>'<option value="'+L+'">'+L+' '+NAMES[L]+'</option>').join('');
+
+$('mtab').innerHTML=[
+ ['Baca langsung, bertahap','Iqro dan Qiroati: langsung membaca tanpa mengeja, dari satuan kecil.','Sesi terpadu memecah bacaan per ayat; latihan huruf memakai kata-kata Al-Qur\'an pendek.'],
+ ['Contoh lalu tiru (talaqqi)','Guru membaca, murid menirukan. Dipakai Ummi dan Wafa.','Ada langkah "Dengar contoh" sebelum membaca. Audio qari menyusul di tahap berikutnya.'],
+ ['Koreksi segera','Ummi: baca-simak dan koreksi langsung.','Kata ditandai sambil membaca, huruf yang tertukar disebutkan setelah selesai.'],
+ ['Ulang (tikrar)','Wafa: pengulangan di penutup, langkah yang paling sering terlewat.','Langkah "Baca sambung" wajib di akhir setiap sesi.'],
+ ['Naik setelah lulus','Wafa dan Ummi: tidak naik halaman atau jilid sebelum lulus tashih.','Ayat berikutnya terbuka setelah ayat ini lulus, maksimal 3 kali coba.'],
+ ['Murajaah dan evaluasi','Ummi: apersepsi di awal, evaluasi di akhir.','Ayat yang belum lulus otomatis diulang di awal sesi berikutnya dan masuk laporan ustadz.']
+].map(([a,b,c])=>'<div><span><b>'+a+'</b><span class="note">'+b+'</span></span><span>'+c+'</span></div>').join('');
+
+$('tech').innerHTML=[
+ ['Mengenali kata yang dibaca','Siap dipakai. Tarteel menandai kata terlewat, salah dan tambahan, belum harakat.',90,'var(--ok)'],
+ ['Huruf, harakat dan tajwid dasar dari bunyi','Model terbuka tajweed-v2 dan Quran Muaalem: mad, ghunnah, ikhfa, idgham, qalqalah. Galat fonem sekitar 2 sampai 7 persen, ketepatan tajwid sekitar 76 persen (klaim pembuatnya).',60,'var(--near)'],
+ ['Makhraj dan sifat huruf halus','Masih riset. Data latih didominasi qari laki-laki dewasa, lemah untuk suara anak dan perempuan.',30,'var(--bad)'],
+ ['Guru yang menyimak','Tetap rujukan akhir untuk tajwid dan kelulusan setoran.',100,'var(--band)']
+].map(([h,d,p,c])=>'<div class="t"><b>'+h+'</b><div class="bar" style="--c:'+c+'"><i style="width:'+p+'%"></i></div><span class="note">'+d+'</span></div>').join('');
+
+// ---- penilaian tajwid dari suara (model int8 atau fp32) ----
+let ortP=null,tjSess=null,tjSessVer=null,tjActive='int8',lastTj=null,lastClip=null;const tjModels={int8:null,fp32:null};const REF={};
+const VER={int8:'int8 (23 MB, versi ringan)',fp32:'fp32 (83 MB, versi penuh)'};
+const tjS=t=>{$('tjStatus').textContent=t};
+const prog=v=>{const p=$('tjProg');p.hidden=v==null;if(v!=null)p.firstElementChild.style.width=Math.round(v*100)+'%'};
+function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('rqh',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+async function idbGet(k){const d=await idb();return new Promise(ok=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}
+async function idbPut(k,v){const d=await idb();return new Promise(ok=>{try{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false);t.onabort=()=>ok(false)}catch(e){ok(false)}})}
+function loadOrt(){if(ortP)return ortP;ortP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/ort.wasm.min.js';sc.onload=()=>{const o=self.ort;o.env.wasm.numThreads=1;o.env.wasm.wasmPaths=new URL('vendor/',document.baseURI).href;ok(o)};sc.onerror=()=>{ortP=null;no(new Error('ort'))};document.head.appendChild(sc)});return ortP}
+async function useVersion(v){
+ if(tjSess&&tjSessVer===v)return tjSess;
+ if(!tjModels[v])throw new Error('nomodel');
+ if(tjSess){try{await tjSess.release()}catch(e){}tjSess=null;tjSessVer=null}
+ tjS('Menyiapkan model '+VER[v]+'…');prog(.3);
+ const o=await loadOrt();prog(.5);
+ tjSess=await o.InferenceSession.create(new Uint8Array(tjModels[v]),{executionProviders:['wasm']});tjSessVer=v;prog(1);
+ if(!tjSess.inputNames.includes('mel'))throw new Error('badmodel');
+ return tjSess;
+}
+function showModelState(){
+ const have=['int8','fp32'].filter(v=>tjModels[v]);
+ $('tjNeed').hidden=have.length>0;
+ if(!have.length){$('tjModel').textContent='Model belum dimuat. Pilih berkas model-int8.onnx atau model-fp32.onnx yang sudah Bapak unduh ke HP (sekali saja).';$('tjVer').innerHTML='';return}
+ if(!tjModels[tjActive])tjActive=have[0];
+ $('tjModel').textContent='Tersimpan di HP ini: '+have.map(v=>VER[v]).join(' dan ')+'. Yang dipakai sekarang: '+tjActive+'.';
+ $('tjVer').innerHTML=have.length>1?['int8','fp32'].map(v=>'<button class="chip" data-ver="'+v+'" aria-pressed="'+(v===tjActive)+'" style="color:var(--ink);border-color:var(--line)">Pakai '+v+'</button>').join(''):'';
+}
+$('tjVer').addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(!b)return;tjActive=b.dataset.ver;try{localStorage.setItem('tn-ver',tjActive)}catch(x){}showModelState();tjS('Versi '+tjActive+' akan dipakai untuk rekaman berikutnya.')});
+(async()=>{try{tjActive=localStorage.getItem('tn-ver')||'int8'}catch(e){}
+ try{const old=await idbGet('model');tjModels.int8=(await idbGet('model-int8'))||old||null;tjModels.fp32=await idbGet('model-fp32')}catch(e){}
+ showModelState()})();
+$('tjModelFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(f.size<5e6||f.size>1.2e8){tjS('Berkas ini bukan model yang dimaksud. Pilih model-int8.onnx (23 MB) atau model-fp32.onnx (83 MB).');return}
+ const v=f.size>5e7?'fp32':'int8';
+ tjS('Membaca berkas '+VER[v]+'…');prog(.1);
+ let buf;try{buf=await f.arrayBuffer()}catch(err){prog(null);tjS('Berkas tidak bisa dibaca. Mungkin memori HP penuh; tutup aplikasi lain lalu coba lagi.');return}
+ const prev=tjModels[v];tjModels[v]=buf;
+ try{await useVersion(v);prog(null);tjActive=v;try{localStorage.setItem('tn-ver',v)}catch(x){}
+  const saved=await idbPut('model-'+v,buf);showModelState();
+  tjS('Model '+VER[v]+' siap'+(saved?' dan tersimpan di HP ini.':', tetapi tidak bisa disimpan (ruang penyimpanan browser kurang); perlu dipilih lagi saat halaman dibuka ulang.'));}
+ catch(err){prog(null);tjModels[v]=prev;if(tjSessVer===v){tjSess=null;tjSessVer=null}showModelState();
+  tjS(err.message==='badmodel'?'Berkas ini bukan model tajwid RQH. Pilih model dari HisnLabs tajweed-v2.':'Model '+v+' tidak bisa dijalankan di HP ini ('+String(err.message||err).slice(0,80)+').'+(v==='fp32'?' Versi penuh butuh banyak memori; pakai int8 saja.':' Coba buka di Chrome terbaru.'))}
+});
+const REF_GROUPS=[[1,4],[5,9],[10,18],[19,30],[31,48],[49,114]],REFG={};
+async function getRef(s){if(!REF[s]){const g=REF_GROUPS.findIndex(([a,b])=>s>=a&&s<=b)+1;if(!REFG[g])REFG[g]=fetch('data/tajwid-ref-'+g+'.json').then(r=>r.json());const d=await REFG[g];Object.assign(REF,d)}return REF[s]}
+async function judge(v,clip,s,a){
+ await useVersion(v);
+ tjS('Mendengarkan bacaan dengan model '+v+'…');prog(.8);
+ await new Promise(r=>setTimeout(r,30));
+ const t0=performance.now();
+ const h=await RQHTajwid.hear(self.ort,tjSess,clip);
+ const ms=Math.round(performance.now()-t0);
+ const res=RQHTajwid.listen((await getRef(s))[a-1],h.heard,h.probs,h.times);
+ prog(null);
+ return {v,h,res,ms,okN:res.filter(w=>w.ok).length};
+}
+function renderTj(r,s,a){
+ return '<div class="score"><div><b class="big">'+r.okN+'/'+r.res.length+'</b><small>kata tanpa catatan tajwid</small></div><div><b>'+esc(SURAH[s-1][2])+' '+a+'</b><small>ayat yang dinilai</small></div><div><b>'+r.v+'</b><small>versi model, '+(r.ms/1000).toFixed(1)+' detik</small></div></div>'+
+  r.res.map(w=>'<div class="tjw"><span><span class="ar">'+esc(w.word)+'</span> '+(w.ok?'<span class="ok2">✓</span>':'<span class="bad2">perlu diperbaiki</span>')+'</span>'+
+   w.notes.map(n=>'<span>'+esc(n.msg)+'</span>').join('')+
+   (w.madd.length?'<span class="note">Terdengar: '+w.madd.map(m=>esc(m.name)+' '+m.heard+' harakat').join(', ')+'</span>':'')+'</div>').join('')+
+  (r.h.heard.length<3?'<p class="note">Hampir tidak ada bunyi yang tertangkap. Periksa mikrofon dan ulangi di tempat yang lebih tenang.</p>':'');
+}
+async function tjRun(file){
+ const s=+$('surah').value,a=+$('tjAyah').value||1;
+ if(a<1||a>SURAH[s-1][0]){tjS('Nomor ayat di luar surah ini.');return}
+ $('tjOut').innerHTML='';$('tjCmp').hidden=true;
+ try{
+  if(!tjModels[tjActive])throw new Error('nomodel');
+  tjS('Membaca rekaman…');prog(.6);
+  const {audio,seconds}=await RQHTajwid.decodeTo16k(await file.arrayBuffer());
+  if(seconds<0.6){prog(null);tjS('Rekaman terlalu pendek.');return}
+  const clip=seconds>29?audio.slice(0,29*16000):audio;
+  lastClip={clip,s,a};
+  const r=await judge(tjActive,clip,s,a);
+  lastTj={s:SURAH[s-1][2],a,v:r.v,okN:r.okN,n:r.res.length,notes:r.res.filter(w=>!w.ok).map(w=>w.word+': '+w.notes.map(x=>x.msg).join('; '))};
+  tjS((seconds>29?'Rekaman lebih dari 29 detik; yang dinilai hanya 29 detik pertama. ':'')+'Selesai.');
+  $('tjOut').innerHTML=renderTj(r,s,a);
+  const other=tjActive==='int8'?'fp32':'int8';
+  $('tjCmp').hidden=!tjModels[other];$('tjCmp').textContent='Bandingkan dengan model '+other+' untuk rekaman yang sama';
+  $('tj').scrollIntoView({block:'start'});
+ }catch(err){prog(null);
+  if(err.message==='nomodel')tjS('Pilih dulu berkas model di langkah 1.');
+  else tjS('Rekaman tidak bisa dinilai ('+String(err.message||err).slice(0,80)+'). Coba rekam ulang, atau pilih rekaman berformat lain.');
+ }
+}
+$('tjCmp').addEventListener('click',async()=>{
+ if(!lastClip)return;const {clip,s,a}=lastClip;$('tjCmp').hidden=true;
+ try{
+  const rs={};for(const v of ['int8','fp32'])rs[v]=await judge(v,clip,s,a);
+  const words=rs.int8.res.map(w=>w.word);
+  const diff=words.map((w,k)=>{const x=rs.int8.res[k],y=rs.fp32.res[k];const nx=x.notes.map(n=>n.msg).join('; '),ny=y.notes.map(n=>n.msg).join('; ');return nx===ny?'':'<div class="tjw"><span class="ar">'+esc(w)+'</span><span><b>int8:</b> '+esc(nx||'tanpa catatan')+'</span><span><b>fp32:</b> '+esc(ny||'tanpa catatan')+'</span></div>'}).filter(Boolean);
+  $('tjOut').innerHTML='<h3>Perbandingan untuk rekaman yang sama</h3><div class="score"><div><b>'+rs.int8.okN+'/'+words.length+'</b><small>int8, '+(rs.int8.ms/1000).toFixed(1)+' detik</small></div><div><b>'+rs.fp32.okN+'/'+words.length+'</b><small>fp32, '+(rs.fp32.ms/1000).toFixed(1)+' detik</small></div></div>'+
+   (diff.length?'<p>Kata yang dinilai berbeda:</p>'+diff.join(''):'<p>Kedua versi memberi catatan yang sama untuk semua kata.</p>')+
+   '<p class="note">Bunyi yang ditangkap int8: <span class="ar">'+esc(RQHTajwid.pretty(rs.int8.h.heard))+'</span><br>Bunyi yang ditangkap fp32: <span class="ar">'+esc(RQHTajwid.pretty(rs.fp32.h.heard))+'</span></p>';
+  tjS('Perbandingan selesai. Model '+tjActive+' kembali dipakai untuk rekaman berikutnya.');
+  await useVersion(tjActive).catch(()=>{});prog(null);
+ }catch(err){prog(null);tjS('Perbandingan gagal ('+String(err.message||err).slice(0,80)+'). Versi penuh butuh banyak memori; coba tutup aplikasi lain.')}
+});
+
+// rekam langsung (aplikasi terpasang): MediaRecorder bila mikrofon boleh dipakai halaman
+let mr=null,mrChunks=[],mrT=null;
+if(!self.claude&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&self.MediaRecorder){$('tjLive').hidden=false;$('tjRecL').style.display='none'}
+$('tjLive').addEventListener('click',async()=>{
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false}});
+  mrChunks=[];mr=new MediaRecorder(st);
+  mr.ondataavailable=e=>{if(e.data.size)mrChunks.push(e.data)};
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(mrT);$('tjLive').textContent='Mulai rekam';$('tjLive').classList.remove('rec');const b=new Blob(mrChunks,{type:mr.mimeType||'audio/webm'});tjRun(b)};
+  mr.start();$('tjLive').textContent='Selesai merekam';$('tjLive').classList.add('rec');tjS('Merekam… bacalah satu ayat, lalu ketuk Selesai merekam.');
+  mrT=setTimeout(()=>{if(mr&&mr.state==='recording')mr.stop()},29000);
+ }catch(e){tjS('Mikrofon tidak bisa dipakai. Izinkan mikrofon untuk RQH, atau pakai Pilih rekaman.');$('tjRecL').style.display='';}
+});
+for(const id of ['tjRec','tjFile'])$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)tjRun(f);e.target.value=''});
+const syncAyah=()=>{$('tjAyah').max=SURAH.length?SURAH[$('surah').value-1][0]:286;$('tjAyah').value=$('from').value};
+$('surah').addEventListener('change',syncAyah);$('from').addEventListener('change',syncAyah);
+
+
+// ---- navigasi aplikasi ----
+function go(t){
+ if(listening&&t!=='latihan'){toast('Selesaikan bacaan dulu.');return}
+ document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+t));
+ document.querySelectorAll('.tab').forEach(x=>{if(x.dataset.go===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ $('dock').classList.toggle('on',t==='latihan');
+ if(t==='beranda')renderHome();if(t==='kemajuan')renderProg();
+ window.scrollTo({top:0});try{sessionStorage.setItem('tn-tab',t)}catch(e){}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
+function histArr(){try{return JSON.parse(localStorage.getItem('tn-hist')||'[]')}catch(e){return[]}}
+function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+function renderHome(){
+ const h=histArr(),today=dayKey(Date.now()),n=h.filter(x=>x.ts&&dayKey(x.ts)===today).length;
+ let streak=0;for(let k=0;k<60;k++){const d=dayKey(Date.now()-k*864e5);if(h.some(x=>x.ts&&dayKey(x.ts)===d))streak++;else if(k>0)break}
+ $('todayN').textContent=n;$('ring').style.setProperty('--p',Math.min(100,n*34)+'%');
+ const hr=new Date().getHours();
+ $('hello').textContent=(hr<11?'Selamat pagi':hr<15?'Selamat siang':hr<18?'Selamat sore':'Selamat malam')+', Pak.';
+ $('heroT').textContent=n?(n>=3?'Target 3 latihan hari ini tercapai':'Bagus, lanjutkan latihan berikutnya'):'Mari mengaji hari ini';
+ $('heroS').textContent=streak>1?streak+' hari berturut-turut berlatih. Satu sesi singkat lagi?':'Satu sesi singkat: dengar contoh, baca per ayat, lalu baca sambung.';
+ if(SURAH.length){const s=+$('surah').value;$('startInfo').textContent='Sesi berikutnya: '+SURAH[s-1][2]+' ayat '+$('from').value+'-'+$('to').value+'. Ubah ayat di menu Latihan.'}
+ try{const m=JSON.parse(localStorage.getItem('tn-letters')||'{}'),top=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];if(top){$('qDrillS').textContent='Paling sering keliru: '+top[0];document.querySelector('#qDrill .L').textContent=top[0]}}catch(e){}
+ if(h.length){$('lastCard').hidden=false;$('lastCard').innerHTML='<b>Latihan terakhir</b><div>'+esc(h[0].s)+' · kata '+esc(h[0].p)+'%'+(h[0].l!=null?' · huruf '+esc(h[0].l)+'%':'')+'</div><div class="note">'+esc(h[0].d)+'</div>'}
+}
+function renderProg(){
+ const h=histArr(),last=h.slice(0,5),avg=last.length?Math.round(last.reduce((a,x)=>a+(+x.p||0),0)/last.length):0;
+ const days=new Set(h.filter(x=>x.ts).map(x=>dayKey(x.ts))).size;
+ $('progStats').innerHTML=[[h.length,'latihan tersimpan'],[avg+'%','rata-rata 5 terakhir'],[days,'hari berlatih']].map(([v,l])=>'<div><b>'+esc(v)+'</b><small>'+esc(l)+'</small></div>').join('');
+}
+$('startBtn').addEventListener('click',()=>{go('latihan');setFlow('sess')});
+$('qFree').addEventListener('click',()=>{go('latihan');if(hafal)$('mHafal').click();setFlow('free')});
+$('qHafal').addEventListener('click',()=>{go('latihan');setFlow('free');if(!hafal)$('mHafal').click()});
+$('qDrill').addEventListener('click',()=>{const L=document.querySelector('#qDrill .L').textContent;if(NAMES[L]){drillL=L;$('dLetter').value=L}go('latihan');setFlow('drill')});
+
+showHist();showLetters();
+go('beranda');
+if('serviceWorker' in navigator&&!self.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const hot=self.claude&&self.claude.hot;
+if(hot){try{hot.snapshot(()=>({typed:$('typed').value}));hot.ready(d=>{if(d&&d.typed)$('typed').value=d.typed})}catch(e){}}
+
+Promise.all([fetch('data/quran-simple.txt').then(r=>r.text()),fetch('data/surah.json').then(r=>r.json())]).then(([txt,meta])=>{
+ AYAT=txt.split('\n').filter(l=>l&&l[0]!=='#');SURAH=meta.s;
+ let o=0;OFF=SURAH.map(s=>{const v=o;o+=s[0];return v});
+ $('surah').innerHTML=SURAH.map((s,i)=>'<option value="'+(i+1)+'">'+(i+1)+'. '+esc(s[2])+' ('+esc(s[1])+')</option>').join('');
+ let sel={s:1,f:1,t:7,hafal:false,drillL:'ص'};try{sel=Object.assign(sel,JSON.parse(localStorage.getItem('tn-sel')||'{}'))}catch(e){}
+ $('surah').value=sel.s;$('from').value=sel.f;$('to').value=sel.t;hafal=!!sel.hafal;drillL=NAMES[sel.drillL]?sel.drillL:'ص';$('dLetter').value=drillL;
+ $('mHafal').setAttribute('aria-pressed',hafal);
+ render();renderHome();
+}).catch(()=>{$('mushaf').textContent='Teks Al-Qur\'an gagal dimuat. Muat ulang halaman.'});
+
+// Pengenal suara: di dalam Claude memakai kapabilitas dikte; sebagai aplikasi terpasang memakai pengenal suara Chrome (bahasa Arab)
+function webSpeech(){
+ const SR=self.SpeechRecognition||self.webkitSpeechRecognition;if(!SR||self.claude)return null;
+ let rec=null,want=false,hP=[],hF=[],hS=[],stopRes=null;
+ const emit=(a,x)=>a.forEach(f=>{try{f(x)}catch(e){}});
+ const make=()=>{const r=new SR();r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)emit(hF,{text:' '+t.trim()});else it+=t}emit(hP,{text:it})};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;emit(hS,{state:'idle',reason:'not_granted'})}};
+  r.onend=()=>{if(want){try{r.start();return}catch(e){}}emit(hS,{state:'idle',reason:stopRes?'stopped':'viewer_stopped'});if(stopRes){stopRes();stopRes=null}};
+  return r};
+ return{
+  start(){return new Promise((ok,no)=>{try{want=true;rec=make();rec.onstart=()=>{emit(hS,{state:'listening'});ok()};rec.start()}catch(e){want=false;no({code:'upstream_error',message:String(e)})}})},
+  stop(){return new Promise(ok=>{want=false;if(!rec)return ok();stopRes=ok;try{rec.stop()}catch(e){ok()}setTimeout(()=>{if(stopRes){stopRes();stopRes=null}},2500)})},
+  onPartial(f){hP.push(f)},onFinal(f){hF.push(f)},onState(f){hS.push(f)},active(){return want}
+ };
+}
+const cu=self.claude&&self.claude.use?self.claude.use('dictation'):Promise.resolve(webSpeech());
+cu.then(d=>{dict=d;dictReady=true;
+ if(!d){showFallback(self.claude?'Pengenal suara di halaman ini hanya berjalan di Chrome atau Edge, bukan di aplikasi Claude. Buka tautan halaman ini di Chrome, atau pakai dikte keyboard di bawah.':'Pengenal suara tidak tersedia di browser ini. Pakai Chrome terbaru, atau dikte keyboard di bawah.');return}
+ d.onPartial(e=>{partial=e.text;live()});
+ d.onFinal(e=>{finalTxt+=e.text;partial='';live()});
+ d.onState(e=>{if(e.state==='idle'&&listening&&e.reason!=='stopped'){setMic(false);clearInterval(tick);report(finalTxt,Date.now()-t0);if(reasons[e.reason])toast(reasons[e.reason])}});
+}).catch(()=>{dictReady=true});
+}
+</script>
+</body>
+</html>

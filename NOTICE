@@ -1,0 +1,12 @@
+RQH: Rumah Quran Hidayatullah
+Copyright 2026 Rumah Quran Hidayatullah
+
+Dilisensikan di bawah Apache License, Version 2.0 (lihat berkas LICENSE).
+
+Produk ini memuat karya turunan dari HisnLabs tajweed-v2 (https://huggingface.co/HisnLabs/tajweed-v2),
+dilisensikan di bawah Apache License, Version 2.0. Bagian js/tajwid.js menerjemahkan imam.py dan
+inference.py ke JavaScript, dengan pesan berbahasa Indonesia, penilaian per ayat tanpa pencarian waqaf
+di tengah ayat, dan tanpa penilaian sifat.
+
+Bahan pihak ketiga lain beserta lisensinya (teks Tanzil, quran-transcript, onnxruntime-web, huruf)
+tercantum di LISENSI-PIHAK-KETIGA.md.
